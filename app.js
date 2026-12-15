@@ -10,6 +10,7 @@ const MODELO_EM_BRANCO = {
   operacao: { cavalos: 0, carretasPorCavalo: 0, entregasPorCavaloDia: 0, diasMes: 22, kmViagem: 0 },
   horasMes: 220,
   bdi: 0,
+  arredondarEncargos: true,
   equipe: [
     { nome: "Motorista", porCavalo: true, qtd: 0, salario: 0, aplicaEncargos: true, alimentacao: 0, transporte: 0, outros: 0 },
     { nome: "Operador multifuncional", porCavalo: false, qtd: 0, salario: 0, aplicaEncargos: true, alimentacao: 0, transporte: 0, outros: 0 },
@@ -91,7 +92,7 @@ let abaAtual = location.hash.slice(1) in { resumo: 1, viagem: 1, terminal: 1, eq
 function carregar() {
   try {
     const salvo = localStorage.getItem(CHAVE_STORAGE);
-    if (salvo) return JSON.parse(salvo);
+    if (salvo) return { ...padrao(), ...JSON.parse(salvo) }; // opções novas assumem o padrão
   } catch (e) { /* ignora */ }
   return padrao();
 }
@@ -123,6 +124,8 @@ function calcular(s) {
   r.encC = soma(s.encargos.C, (x) => x.pct);
   r.encD = r.encA * r.encB; // reincidência de A sobre B
   r.encTotal = r.encA + r.encB + r.encC + r.encD;
+  // A planilha aplica o total arredondado em 2 casas (78,83%) sobre os salários
+  r.encAplicado = s.arredondarEncargos ? Math.round(r.encTotal * 10000) / 10000 : r.encTotal;
 
   // Operação
   const op = s.operacao;
@@ -134,7 +137,7 @@ function calcular(s) {
   // Equipe
   r.equipe = s.equipe.map((f) => {
     const qtd = f.porCavalo ? op.cavalos : f.qtd;
-    const encargos = f.aplicaEncargos ? f.salario * r.encTotal : 0;
+    const encargos = f.aplicaEncargos ? f.salario * r.encAplicado : 0;
     const diversos = (f.alimentacao || 0) + (f.transporte || 0) + (f.outros || 0);
     const total = f.salario + encargos + diversos;
     const comBdi = total * (1 + s.bdi);
@@ -205,7 +208,7 @@ function calcular(s) {
   if (r.divisor <= 0) r.avisos.push("Lucro desejado + impostos somam 100% ou mais. Não é possível calcular o frete recomendado.");
   s.equipe.forEach((f, i) => {
     if (!f.aplicaEncargos && f.salario > 0 && r.equipe[i].qtd > 0)
-      r.avisos.push(`${f.nome}: encargos sociais não estão sendo aplicados. Com encargos, o custo mensal passaria de ${brl(r.equipe[i].total)} para ${brl(r.equipe[i].total + f.salario * r.encTotal)}.`);
+      r.avisos.push(`${f.nome}: encargos sociais não estão sendo aplicados. Com encargos, o custo mensal passaria de ${brl(r.equipe[i].total)} para ${brl(r.equipe[i].total + f.salario * r.encAplicado)}.`);
   });
   if (fp > 0 && r.lucroPraticado < 0) r.avisos.push(`O frete praticado (${brl(fp)}) não cobre custo + impostos: prejuízo de ${brl(-r.lucroPraticado)} por viagem.`);
   if (r.saldoTerminal < 0) r.avisos.push("A operação via terminal está com saldo negativo.");
@@ -520,7 +523,7 @@ const telas = {
     return `
       <div class="cartao">
         <h2>Equipe e custo de mão de obra</h2>
-        <p class="descricao">Custo mensal = salário + encargos sociais (${saida("encTotal", "pct")}) + alimentação + transporte + outros.
+        <p class="descricao">Custo mensal = salário + encargos sociais (${saida("encAplicado", "pct")}) + alimentação + transporte + outros.
           Motoristas acompanham o número de cavalos.</p>
         <div class="tabela-rolagem"><table class="responsiva">
           <thead><tr>
@@ -567,6 +570,8 @@ const telas = {
       <div class="kpis">
         <div class="kpi destaque"><div class="rotulo">Encargos sociais totais</div><div class="valor">${saida("encTotal", "pct")}</div>
           <div class="detalhe">sobre o salário (A + B + C + D)</div></div>
+        <div class="kpi"><div class="rotulo">Percentual aplicado nos salários</div><div class="valor">${saida("encAplicado", "pct")}</div>
+          <div class="detalhe"><label style="display:flex;gap:6px;align-items:center">${caixa("arredondarEncargos")} arredondar para 2 casas, como a planilha</label></div></div>
         <div class="kpi"><div class="rotulo">Grupo D · reincidência de A sobre B</div><div class="valor">${saida("encD", "pct")}</div>
           <div class="detalhe">A × B</div></div>
       </div>

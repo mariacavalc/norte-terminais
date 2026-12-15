@@ -6,6 +6,7 @@ window.VALORES_PADRAO = {
   operacao: { cavalos: 4, carretasPorCavalo: 3, entregasPorCavaloDia: 3, diasMes: 22, kmViagem: 50 },
   horasMes: 220,
   bdi: 0.1633,
+  arredondarEncargos: true,
   equipe: [
     { nome: "Motorista", porCavalo: true, qtd: 4, salario: 3384.77, aplicaEncargos: true, alimentacao: 0, transporte: 290.5, outros: 0 },
     { nome: "Operador multifuncional", porCavalo: false, qtd: 0, salario: 3643.20, aplicaEncargos: true, alimentacao: 0, transporte: 220, outros: 0 },
