@@ -79,42 +79,15 @@ const MODELO_EM_BRANCO = {
     aluguelContainerUnit: 0,
     outrosCustos: [],
     impostos: 0
-  },
-  proposta: PROPOSTA_INICIAL()
+  }
 };
-
-// Proposta comercial: dados de quem emite, cliente, itens e condições.
-function PROPOSTA_INICIAL() {
-  return {
-    numero: "",
-    data: "",
-    validadeDias: 15,
-    emissor: { nome: "Norte Terminais", documento: "", endereco: "", telefone: "", email: "", responsavel: "" },
-    cliente: { nome: "", documento: "", contato: "", telefone: "", email: "" },
-    apresentacao: "Apresentamos nossa proposta para prestação de serviços de transporte rodoviário de containers, conforme as condições abaixo.",
-    itens: [
-      { tipo: "direto", descricao: "Transporte de container – entrega direta (terminal portuário → cliente → devolução do vazio)", unidade: "viagem", qtd: 1, preco: 0 }
-    ],
-    pagamento: "",
-    prazo: "",
-    observacoes: "Valores com impostos inclusos (ISS, PIS e COFINS).\nAd valorem de 0,15% sobre o valor da carga."
-  };
-}
 
 const CHAVE_STORAGE = "norte-terminais:valores:v1";
 const copia = (o) => JSON.parse(JSON.stringify(o));
-function padrao() {
-  const base = copia(window.VALORES_PADRAO || MODELO_EM_BRANCO);
-  if (!base.proposta) {
-    base.proposta = PROPOSTA_INICIAL();
-    base.proposta.itens[0].preco = base.preco.fretePraticado;
-  }
-  return base;
-}
+const padrao = () => copia(window.VALORES_PADRAO || MODELO_EM_BRANCO);
 
 let estado = carregar();
-if (estado.proposta && !estado.proposta.data) estado.proposta.data = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-let abaAtual = location.hash.slice(1) in { resumo: 1, viagem: 1, terminal: 1, equipe: 1, encargos: 1, proposta: 1 } ? location.hash.slice(1) : "resumo";
+let abaAtual = location.hash.slice(1) in { resumo: 1, viagem: 1, terminal: 1, equipe: 1, encargos: 1 } ? location.hash.slice(1) : "resumo";
 
 function carregar() {
   try {
@@ -229,9 +202,6 @@ function calcular(s) {
   r.saldoTerminal = r.receitaTerminal - r.custoTerminal;
   r.lucroPrevisto = r.saldoTerminal + r.lucroMes;
 
-  // Proposta
-  r.propostaItens = (s.proposta?.itens || []).map((it) => it.qtd * it.preco);
-
   // Avisos
   r.avisos = [];
   if (r.viagensMes <= 0) r.avisos.push("Informe cavalos, entregas por dia e dias trabalhados: sem viagens no mês, os custos fixos não podem ser rateados.");
@@ -287,13 +257,9 @@ function lerNumero(texto) {
   const n = parseFloat(t);
   return Number.isFinite(n) ? n : 0;
 }
-function campoTexto(caminho, placeholder = "", tipoInput = "text") {
-  return `<input type="${tipoInput}" data-caminho="${caminho}" data-tipo="texto" value="${esc(lerCaminho(estado, caminho) ?? "")}"${placeholder ? ` placeholder="${esc(placeholder)}"` : ""}>`;
+function campoTexto(caminho) {
+  return `<input type="text" data-caminho="${caminho}" data-tipo="texto" value="${esc(lerCaminho(estado, caminho) ?? "")}">`;
 }
-function campoArea(caminho, linhas = 3) {
-  return `<textarea rows="${linhas}" data-caminho="${caminho}" data-tipo="texto">${esc(lerCaminho(estado, caminho) ?? "")}</textarea>`;
-}
-
 function caixa(caminho) {
   return `<input type="checkbox" data-caminho="${caminho}" data-tipo="bool"${lerCaminho(estado, caminho) ? " checked" : ""}>`;
 }
@@ -336,10 +302,6 @@ function atualizarSaidas() {
   if (avisos) avisos.innerHTML = r.avisos.map((a) => `<li>${esc(a)}</li>`).join("");
   const barras = document.getElementById("barras-composicao");
   if (barras) barras.innerHTML = htmlBarras(r);
-  const previa = document.getElementById("previa-proposta");
-  if (previa) previa.innerHTML = htmlFolhaProposta();
-  const interno = document.getElementById("uso-interno");
-  if (interno) interno.innerHTML = htmlUsoInterno(r);
   document.querySelectorAll("[data-saida-sinal]").forEach((el) => {
     const v = lerCaminho(r, el.dataset.saidaSinal);
     el.classList.toggle("positivo", v >= 0);
@@ -620,224 +582,8 @@ const telas = {
           ${grupo("C", "não recebem incidência de A")}
         </div>
       </div>`;
-  },
-
-  proposta() {
-    const p = estado.proposta;
-    const r = calcular(estado);
-    const catalogo = opcoesCatalogo(r);
-    const linha = (rotulo, html) => `<label>${rotulo}</label>${html}`;
-    return `
-      <div class="proposta-layout">
-        <div class="form-proposta nao-imprimir">
-          <div class="cartao">
-            <h2>Proposta</h2>
-            <div class="campos campos-texto">
-              ${linha("Número", campoTexto("proposta.numero", "ex.: 001/2026"))}
-              ${linha("Data", `<input type="date" data-caminho="proposta.data" data-tipo="texto" value="${esc(p.data)}">`)}
-              ${linha("Validade", campo("proposta.validadeDias", { passo: 1, sufixo: "dias" }))}
-            </div>
-          </div>
-
-          <div class="cartao">
-            <h2>Cliente</h2>
-            <div class="campos campos-texto">
-              ${linha("Empresa", campoTexto("proposta.cliente.nome", "Razão social ou nome"))}
-              ${linha("CNPJ / CPF", campoTexto("proposta.cliente.documento"))}
-              ${linha("A/C (contato)", campoTexto("proposta.cliente.contato"))}
-              ${linha("Telefone", campoTexto("proposta.cliente.telefone", "", "tel"))}
-              ${linha("E-mail", campoTexto("proposta.cliente.email", "", "email"))}
-            </div>
-          </div>
-
-          <div class="cartao">
-            <h2>Itens</h2>
-            <p class="descricao">Os preços vêm das outras abas no momento em que o item é adicionado e podem ser ajustados aqui.</p>
-            <table class="responsiva">
-              <thead><tr><th>Descrição</th><th>Unid.</th><th class="num">Qtd.</th><th class="num">Valor unit.</th><th class="num">Total</th><th></th></tr></thead>
-              <tbody>
-                ${p.itens.map((it, i) => `<tr>
-                  <td class="celula-titulo" style="min-width:220px">${campoArea(`proposta.itens.${i}.descricao`, 2)}</td>
-                  <td data-rotulo="Unidade" style="width:90px">${campoTexto(`proposta.itens.${i}.unidade`)}</td>
-                  <td data-rotulo="Quantidade" style="width:70px">${campo(`proposta.itens.${i}.qtd`, { passo: 1 })}</td>
-                  <td data-rotulo="Valor unitário" style="width:120px">${campo(`proposta.itens.${i}.preco`, { sufixo: "R$" })}</td>
-                  <td data-rotulo="Total" class="num">${saida(`propostaItens.${i}`)}</td>
-                  <td class="celula-remover"><button class="remover" data-remover="proposta.itens.${i}" title="Remover">×</button></td></tr>`).join("")}
-              </tbody>
-            </table>
-            <div class="adicionar-item">
-              <select id="catalogo-proposta" aria-label="Adicionar item">
-                <option value="">+ adicionar item…</option>
-                ${catalogo.map((c, i) => `<option value="${i}">${esc(c.rotulo)}</option>`).join("")}
-              </select>
-            </div>
-          </div>
-
-          <div class="cartao">
-            <h2>Texto e condições</h2>
-            <div class="campos-empilhados">
-              <label>Apresentação${campoArea("proposta.apresentacao", 3)}</label>
-              <label>Forma de pagamento${campoTexto("proposta.pagamento", "ex.: boleto 15 dias após a entrega")}</label>
-              <label>Prazo / início dos serviços${campoTexto("proposta.prazo", "ex.: imediato após aceite")}</label>
-              <label>Observações (uma por linha)${campoArea("proposta.observacoes", 4)}</label>
-            </div>
-          </div>
-
-          <div class="cartao">
-            <h2>Dados da Norte Terminais</h2>
-            <p class="descricao">Aparecem no cabeçalho e na assinatura. Ficam salvos para as próximas propostas.</p>
-            <div class="campos campos-texto">
-              ${linha("Empresa", campoTexto("proposta.emissor.nome"))}
-              ${linha("CNPJ", campoTexto("proposta.emissor.documento"))}
-              ${linha("Endereço", campoTexto("proposta.emissor.endereco"))}
-              ${linha("Telefone", campoTexto("proposta.emissor.telefone", "", "tel"))}
-              ${linha("E-mail", campoTexto("proposta.emissor.email", "", "email"))}
-              ${linha("Responsável", campoTexto("proposta.emissor.responsavel", "Quem assina"))}
-            </div>
-          </div>
-
-          <div class="cartao uso-interno-cartao">
-            <h2>Só para você <small>(não sai no PDF)</small></h2>
-            <div id="uso-interno"></div>
-          </div>
-        </div>
-
-        <div class="coluna-previa">
-          <div class="acoes-proposta nao-imprimir">
-            <button type="button" class="principal" data-imprimir>Baixar PDF</button>
-            <button type="button" class="pequeno" data-nova-proposta>Nova proposta</button>
-          </div>
-          <p class="nota nao-imprimir">Na janela que abrir, escolha <strong>Salvar como PDF</strong>. No iPhone, toque em Compartilhar e depois em Salvar em Arquivos.</p>
-          <div class="folha" id="previa-proposta"></div>
-        </div>
-      </div>`;
   }
 };
-
-/* ---------------- Proposta: apoio ---------------- */
-
-// Itens que podem ser puxados das outras abas, com o preço atual
-function opcoesCatalogo(r) {
-  const t = estado.terminal;
-  return [
-    { rotulo: `Transporte – entrega direta · frete praticado (${brl(estado.preco.fretePraticado)})`,
-      item: { tipo: "direto", descricao: "Transporte de container – entrega direta (terminal portuário → cliente → devolução do vazio)", unidade: "viagem", qtd: 1, preco: estado.preco.fretePraticado } },
-    { rotulo: `Transporte – entrega direta · frete recomendado (${brl(r.freteRecomendado)})`,
-      item: { tipo: "direto", descricao: "Transporte de container – entrega direta (terminal portuário → cliente → devolução do vazio)", unidade: "viagem", qtd: 1, preco: Math.round(r.freteRecomendado * 100) / 100 } },
-    { rotulo: `Transporte via terminal (${brl(r.precoTransporteTerminal)})`,
-      item: { tipo: "terminal", descricao: "Transporte de container via terminal (porto → terminal → cliente → devolução do vazio)", unidade: "container", qtd: 1, preco: r.precoTransporteTerminal } },
-    ...t.receitas.map((x) => ({
-      rotulo: `${x.nome} (${brl(x.preco)})`,
-      item: { tipo: "servico", descricao: x.nome, unidade: (x.periodos || 1) > 1 ? "diária" : "unidade", qtd: Math.max(1, (x.periodos || 1) > 1 ? x.periodos : 1), preco: x.preco }
-    })),
-    { rotulo: "Item em branco", item: { tipo: "livre", descricao: "", unidade: "unidade", qtd: 1, preco: 0 } }
-  ];
-}
-
-function hojeISO() {
-  const d = new Date();
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-}
-function dataBR(iso) {
-  if (!iso) return "";
-  const [a, m, d] = iso.split("-");
-  return `${d}/${m}/${a}`;
-}
-function somarDias(iso, dias) {
-  const d = new Date(iso + "T12:00:00");
-  d.setDate(d.getDate() + (Number(dias) || 0));
-  return d.toISOString().slice(0, 10);
-}
-const textoComQuebras = (t) => esc(t || "").replace(/\n/g, "<br>");
-
-function htmlFolhaProposta() {
-  const p = estado.proposta;
-  const e = p.emissor, c = p.cliente;
-  const total = soma(p.itens, (it) => it.qtd * it.preco);
-  const data = p.data || hojeISO();
-  const validade = somarDias(data, p.validadeDias);
-  const obs = (p.observacoes || "").split("\n").map((l) => l.trim()).filter(Boolean);
-  const contatoEmissor = [e.documento && `CNPJ ${e.documento}`, e.endereco, e.telefone, e.email].filter(Boolean).map(esc).join(" · ");
-  const linhaCliente = (rotulo, v) => (v ? `<div><span>${rotulo}</span>${esc(v)}</div>` : "");
-
-  return `
-    <header class="folha-topo">
-      <div>
-        <div class="folha-emissor">${esc(e.nome || "")}</div>
-        ${contatoEmissor ? `<div class="folha-contato">${contatoEmissor}</div>` : ""}
-      </div>
-      <div class="folha-titulo">
-        <div>Proposta comercial</div>
-        ${p.numero ? `<div class="folha-numero">Nº ${esc(p.numero)}</div>` : ""}
-        <div class="folha-data">${dataBR(data)}</div>
-      </div>
-    </header>
-
-    <section class="folha-cliente">
-      <div class="folha-rotulo">Para</div>
-      <div class="folha-cliente-nome">${esc(c.nome || "Nome do cliente")}</div>
-      <div class="folha-cliente-dados">
-        ${linhaCliente("CNPJ/CPF", c.documento)}
-        ${linhaCliente("A/C", c.contato)}
-        ${linhaCliente("Telefone", c.telefone)}
-        ${linhaCliente("E-mail", c.email)}
-      </div>
-    </section>
-
-    ${p.apresentacao ? `<p class="folha-apresentacao">${textoComQuebras(p.apresentacao)}</p>` : ""}
-
-    <table class="folha-itens">
-      <thead><tr><th>Descrição</th><th>Unid.</th><th class="num">Qtd.</th><th class="num">Valor unit.</th><th class="num">Total</th></tr></thead>
-      <tbody>
-        ${p.itens.map((it) => `<tr>
-          <td>${textoComQuebras(it.descricao)}</td><td>${esc(it.unidade)}</td>
-          <td class="num">${num(it.qtd)}</td><td class="num">${brl(it.preco)}</td><td class="num">${brl(it.qtd * it.preco)}</td></tr>`).join("")}
-      </tbody>
-      <tfoot><tr><td colspan="4">Valor total</td><td class="num">${brl(total)}</td></tr></tfoot>
-    </table>
-
-    <section class="folha-condicoes">
-      <h3>Condições</h3>
-      <dl>
-        ${p.pagamento ? `<dt>Pagamento</dt><dd>${esc(p.pagamento)}</dd>` : ""}
-        ${p.prazo ? `<dt>Prazo</dt><dd>${esc(p.prazo)}</dd>` : ""}
-        <dt>Validade</dt><dd>${num(p.validadeDias)} dias (até ${dataBR(validade)})</dd>
-      </dl>
-      ${obs.length ? `<ul>${obs.map((o) => `<li>${esc(o)}</li>`).join("")}</ul>` : ""}
-    </section>
-
-    <section class="folha-assinatura">
-      <div class="linha-assinatura"></div>
-      <div>${esc(e.responsavel || "")}</div>
-      <div>${esc(e.nome || "")}</div>
-    </section>`;
-}
-
-// Margem da proposta, usando o custo por viagem calculado (não vai para o PDF)
-function htmlUsoInterno(r) {
-  const itens = estado.proposta.itens;
-  const total = soma(itens, (it) => it.qtd * it.preco);
-  const linhas = [];
-  itens.forEach((it, i) => {
-    if (it.tipo !== "direto" || !it.qtd) return;
-    const imp = it.preco * estado.preco.impostos;
-    const lucro = it.preco - r.custoViagem - imp;
-    const margem = div(lucro, it.preco);
-    const abaixo = it.preco + 0.005 < r.freteRecomendado;
-    linhas.push(`<tr><td>Item ${i + 1} · transporte direto</td>
-      <td class="num">${brl(lucro)} por viagem</td>
-      <td class="num ${lucro < 0 ? "negativo" : abaixo ? "" : "positivo"}">${pct(margem)}</td></tr>`);
-  });
-  return `
-    <div class="campos">
-      <label>Valor total da proposta</label><div class="saida">${brl(total)}</div>
-      <label>Custo por viagem (aba Custo por viagem)</label><div class="saida">${brl(r.custoViagem)}</div>
-      <label>Frete recomendado (${pct(estado.preco.lucro)} de lucro)</label><div class="saida">${brl(r.freteRecomendado)}</div>
-    </div>
-    ${linhas.length ? `<table style="margin-top:12px"><thead><tr><th>Item</th><th class="num">Lucro</th><th class="num">Margem</th></tr></thead><tbody>${linhas.join("")}</tbody></table>
-      <p class="nota">Margem = (preço − custo − impostos de ${pct(estado.preco.impostos)}) ÷ preço.</p>`
-      : `<p class="nota">Adicione um item de transporte direto para ver a margem.</p>`}`;
-}
 
 function htmlBarras(r) {
   const itens = [
@@ -867,7 +613,6 @@ function desenhar() {
  * Ações                                                               *
  * ------------------------------------------------------------------ */
 const NOVOS = {
-  "proposta.itens": () => ({ tipo: "livre", descricao: "", unidade: "unidade", qtd: 1, preco: 0 }),
   custosMensais: () => ({ nome: "Novo custo", valor: 0, rateio: 1 }),
   custosPorViagem: () => ({ nome: "Novo custo", valor: 0 }),
   "terminal.receitas": () => ({ nome: "Novo serviço", preco: 0, periodos: 1, qtd: 0 }),
@@ -886,26 +631,6 @@ document.addEventListener("click", (ev) => {
     window.scrollTo(0, 0);
     return;
   }
-  if (ev.target.closest("[data-imprimir]")) { imprimirProposta(); return; }
-  if (ev.target.closest("[data-nova-proposta]")) {
-    const botao = ev.target.closest("[data-nova-proposta]");
-    if (botao.dataset.confirmar !== "1") {
-      botao.dataset.confirmar = "1";
-      botao.textContent = "Limpar cliente e itens? Clique de novo";
-      setTimeout(() => { botao.dataset.confirmar = ""; botao.textContent = "Nova proposta"; }, 3000);
-      return;
-    }
-    const nova = PROPOSTA_INICIAL();
-    nova.emissor = estado.proposta.emissor; // mantém os dados da empresa
-    nova.pagamento = estado.proposta.pagamento;
-    nova.observacoes = estado.proposta.observacoes;
-    nova.validadeDias = estado.proposta.validadeDias;
-    nova.itens[0].preco = estado.preco.fretePraticado;
-    nova.data = hojeISO();
-    estado.proposta = nova;
-    salvar(); desenhar();
-    return;
-  }
   const add = ev.target.dataset?.adicionar;
   if (add) {
     lerCaminho(estado, add).push(NOVOS[add]());
@@ -921,30 +646,143 @@ document.addEventListener("click", (ev) => {
   }
 });
 
-// Escolha no catálogo de itens da proposta
-document.addEventListener("change", (ev) => {
-  if (ev.target.id !== "catalogo-proposta" || ev.target.value === "") return;
-  const opcao = opcoesCatalogo(calcular(estado))[Number(ev.target.value)];
-  estado.proposta.itens.push(copia(opcao.item));
-  salvar(); desenhar();
-});
+/* ------------------------------------------------------------------ *
+ * PDF: relatório com tudo o que está calculado                        *
+ * ------------------------------------------------------------------ */
+function htmlRelatorio() {
+  const e = estado, r = calcular(estado), op = e.operacao, t = e.terminal;
+  const hoje = new Date().toLocaleDateString("pt-BR");
+  const linha = (rotulo, valor, cls = "") => `<tr class="${cls}"><td>${esc(rotulo)}</td><td class="num">${valor}</td></tr>`;
+  const tabela = (linhas) => `<table>${linhas.join("")}</table>`;
 
-// O nome sugerido para o PDF vem do título da página
-function imprimirProposta() {
-  const p = estado.proposta;
+  return `
+    <header class="rel-topo">
+      <div>
+        <div class="rel-empresa">Norte Terminais</div>
+        <div class="rel-subtitulo">Formação de preço · transporte de containers</div>
+      </div>
+      <div class="rel-data">${hoje}</div>
+    </header>
+
+    <div class="rel-destaques">
+      <div><span>Custo por viagem</span><strong>${brl(r.custoViagem)}</strong></div>
+      <div><span>Frete recomendado</span><strong>${brl(r.freteRecomendado)}</strong></div>
+      <div><span>Frete praticado</span><strong>${brl(e.preco.fretePraticado)}</strong></div>
+      <div><span>Lucro previsto / mês</span><strong>${brl(r.lucroPrevisto)}</strong></div>
+    </div>
+
+    <div class="rel-colunas">
+      <section>
+        <h2>Operação</h2>
+        ${tabela([
+          linha("Cavalos mecânicos", num(op.cavalos)),
+          linha("Carretas", `${num(r.carretas)} (${num(op.carretasPorCavalo)} por cavalo)`),
+          linha("Entregas por dia", `${num(r.entregasDia)} (${num(op.entregasPorCavaloDia)} por cavalo)`),
+          linha("Dias trabalhados no mês", num(op.diasMes)),
+          linha("Km por viagem (ida e volta)", num(op.kmViagem) + " km"),
+          linha("Viagens no mês", num(r.viagensMes), "total")
+        ])}
+
+        <h2>Custo variável por viagem</h2>
+        ${tabela([
+          linha(`Combustível (${num(e.variavel.consumoKmL)} km/l a ${brl(e.variavel.precoDiesel)}/l)`, brl(r.combustivelViagem)),
+          linha(`Manutenção / pneus (${brl(e.variavel.manutencaoPorKm)}/km)`, brl(r.manutencaoViagem)),
+          linha("Total variável", brl(r.variavelViagem), "total")
+        ])}
+
+        <h2>Formação do preço</h2>
+        ${tabela([
+          linha("Custo fixo", brl(r.fixoViagem)),
+          linha("Custo variável", brl(r.variavelViagem)),
+          linha("Custo total por viagem", brl(r.custoViagem), "subtotal"),
+          linha("Lucro desejado", pct(e.preco.lucro)),
+          linha("Impostos sobre o frete (ISS, PIS, COFINS)", pct(e.preco.impostos)),
+          linha("Frete recomendado", brl(r.freteRecomendado), "total"),
+          linha("Lucro líquido por viagem", brl(r.lucroViagem)),
+          linha("Custo por km", brl(r.custoKm))
+        ])}
+
+        <h2>Frete praticado</h2>
+        ${tabela([
+          linha("Frete cobrado", brl(e.preco.fretePraticado)),
+          linha("Impostos", brl(r.impostosPraticado)),
+          linha("Lucro por viagem", brl(r.lucroPraticado), "subtotal"),
+          linha("Margem real", pct(r.margemPraticado))
+        ])}
+      </section>
+
+      <section>
+        <h2>Custo fixo por viagem</h2>
+        ${tabela([
+          ...e.equipe.map((f, i) => r.equipe[i].qtd ? linha(`${f.nome} (${num(r.equipe[i].qtd)})`, brl(r.equipe[i].porViagem)) : ""),
+          linha("Pessoal", brl(r.pessoalViagem), "subtotal"),
+          ...e.custosMensais.map((c, i) => linha(c.rateio < 1 ? `${c.nome} (${pct(c.rateio)} de ${brl(c.valor)}/mês)` : `${c.nome} (${brl(c.valor)}/mês)`, brl(r.mensais[i]))),
+          ...e.custosPorViagem.map((c) => linha(c.nome, brl(c.valor))),
+          linha("Total fixo por viagem", brl(r.fixoViagem), "total")
+        ])}
+
+        <h2>Projeção mensal · entrega direta</h2>
+        <table>
+          <tr class="cabecalho"><td></td><td class="num">Por viagem</td><td class="num">Mensal</td></tr>
+          <tr><td>Faturamento</td><td class="num">${brl(r.freteRecomendado)}</td><td class="num">${brl(r.faturamentoMes)}</td></tr>
+          <tr><td>Custo operacional</td><td class="num">${brl(r.custoViagem)}</td><td class="num">${brl(r.custoMes)}</td></tr>
+          <tr><td>Impostos</td><td class="num">${brl(r.impostosViagem)}</td><td class="num">${brl(r.impostosMes)}</td></tr>
+          <tr class="total"><td>Lucro líquido</td><td class="num">${brl(r.lucroViagem)}</td><td class="num">${brl(r.lucroMes)}</td></tr>
+        </table>
+
+        <h2>Operação via terminal (mensal)</h2>
+        ${tabela([
+          linha(`Transporte (${num(t.qtdTransporte)} × ${brl(r.precoTransporteTerminal)})`, brl(r.receitaTransporte)),
+          ...t.receitas.map((x, i) => r.receitas[i] ? linha(x.nome, brl(r.receitas[i])) : ""),
+          linha("Receita prevista", brl(r.receitaTerminal), "subtotal"),
+          linha("Locação de empilhadeira", brl(t.empilhadeira)),
+          linha("Combustível da empilhadeira", brl(r.combustivelEmpilhadeira)),
+          linha("Puxada", brl(r.puxada)),
+          linha("Aluguel de containers", brl(r.aluguelContainers)),
+          ...t.outrosCustos.map((c) => linha(c.nome, brl(c.valor))),
+          linha(`Impostos (${pct(t.impostos)})`, brl(r.impostosTerminal)),
+          linha("Custo total", brl(r.custoTerminal), "subtotal"),
+          linha("Saldo via terminal", brl(r.saldoTerminal), "total"),
+          linha("+ lucro da entrega direta", brl(r.lucroMes)),
+          linha("Lucro previsto", brl(r.lucroPrevisto), "total")
+        ])}
+      </section>
+    </div>
+
+    <section class="rel-equipe">
+      <h2>Equipe (encargos sociais de ${pct(r.encAplicado)})</h2>
+      <table>
+        <tr class="cabecalho"><td>Função</td><td class="num">Qtd.</td><td class="num">Salário</td><td class="num">Encargos</td><td class="num">Benefícios</td><td class="num">Custo/mês</td><td class="num">Hora</td></tr>
+        ${e.equipe.map((f, i) => {
+          const q = r.equipe[i];
+          return `<tr><td>${esc(f.nome)}</td><td class="num">${num(q.qtd)}</td><td class="num">${brl(f.salario)}</td>
+            <td class="num">${f.aplicaEncargos ? brl(q.encargos) : "não aplicado"}</td><td class="num">${brl(q.diversos)}</td>
+            <td class="num">${brl(q.total)}</td><td class="num">${brl(q.hora)}</td></tr>`;
+        }).join("")}
+        <tr class="total"><td colspan="5">Custo mensal da equipe</td><td class="num">${brl(r.pessoalMes)}</td><td></td></tr>
+      </table>
+    </section>
+
+    ${r.avisos.length ? `<section class="rel-avisos"><h2>Observações</h2><ul>${r.avisos.map((a) => `<li>${esc(a)}</li>`).join("")}</ul></section>` : ""}`;
+}
+
+function prepararRelatorio() {
+  document.getElementById("relatorio").innerHTML = htmlRelatorio();
+}
+// Também cobre o Ctrl+P / "Imprimir" do navegador
+window.addEventListener("beforeprint", prepararRelatorio);
+
+document.getElementById("btn-pdf").addEventListener("click", () => {
+  prepararRelatorio();
   const tituloOriginal = document.title;
-  const partes = ["Proposta", p.numero && p.numero.replace(/[\/\\]/g, "-"), p.cliente.nome].filter(Boolean);
-  document.title = partes.join(" - ");
-  document.body.classList.add("imprimindo-proposta");
-  const restaurar = () => {
-    document.title = tituloOriginal;
-    document.body.classList.remove("imprimindo-proposta");
-    window.removeEventListener("afterprint", restaurar);
-  };
+  const d = new Date();
+  const data = [d.getDate(), d.getMonth() + 1, d.getFullYear()].map((n) => String(n).padStart(2, "0")).join("-");
+  document.title = `Norte Terminais - Formação de preço - ${data}`; // nome sugerido do arquivo
+  const restaurar = () => { document.title = tituloOriginal; window.removeEventListener("afterprint", restaurar); };
   window.addEventListener("afterprint", restaurar);
   window.print();
-  setTimeout(restaurar, 1000);
-}
+  setTimeout(restaurar, 1500);
+});
 
 document.getElementById("btn-exportar").addEventListener("click", () => {
   const blob = new Blob([JSON.stringify(estado, null, 2)], { type: "application/json" });

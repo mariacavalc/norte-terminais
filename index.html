@@ -17,6 +17,7 @@
       <p>Formação de preço · transporte de containers</p>
     </div>
     <div class="acoes">
+      <button type="button" id="btn-pdf" class="principal" title="Baixa um PDF com todos os cálculos">Baixar PDF</button>
       <button type="button" id="btn-exportar" title="Baixa um arquivo .json com todos os valores atuais">Exportar valores</button>
       <label class="botao" title="Carrega um arquivo .json exportado antes">
         Importar valores
@@ -32,7 +33,6 @@
     <button role="tab" data-aba="terminal">Operação via terminal</button>
     <button role="tab" data-aba="equipe">Equipe</button>
     <button role="tab" data-aba="encargos">Encargos sociais</button>
-    <button role="tab" data-aba="proposta">Proposta</button>
   </nav>
 
   <main id="conteudo"></main>
@@ -43,6 +43,9 @@
     <div><span>Frete recomendado</span><strong><span data-saida="freteRecomendado" data-fmt="brl"></span></strong></div>
     <div><span>Lucro previsto/mês</span><strong><span data-saida="lucroPrevisto" data-fmt="brl"></span></strong></div>
   </div>
+
+  <!-- Relatório para o PDF: só aparece na impressão -->
+  <div id="relatorio" aria-hidden="true"></div>
 
   <footer class="rodape">
     <span id="status-salvo">Os valores ficam salvos neste navegador.</span>

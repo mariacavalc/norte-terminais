@@ -127,7 +127,7 @@ input:disabled { background: #eef1f5; color: var(--suave); }
   .topo { padding: 12px 14px; gap: 8px; }
   .topo h1 { font-size: 1.1rem; }
   .topo p { font-size: .8rem; }
-  .acoes { width: 100%; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+  .acoes { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   .acoes button, .acoes .botao { padding: 8px 4px; font-size: .78rem; text-align: center; }
 
   .abas { padding: 0 6px; scrollbar-width: none; }
@@ -208,94 +208,40 @@ input:disabled { background: #eef1f5; color: var(--suave); }
   table.responsiva td.celula-caixa { text-align: left !important; }
 }
 
+button.principal { background: #fff; color: var(--primaria); font-weight: 700; box-shadow: 0 0 0 2px rgba(255,255,255,.35); }
+
 /* ------------------------------------------------------------------ */
-/* Proposta                                                            */
+/* PDF                                                                 */
 /* ------------------------------------------------------------------ */
-textarea, select, input[type=date], input[type=tel], input[type=email] {
-  font: inherit; font-size: .88rem; width: 100%;
-  padding: 6px 8px; border: 1px solid var(--linha); border-radius: 5px; background: #fbfcfe; color: inherit;
-}
-textarea { resize: vertical; line-height: 1.4; field-sizing: content; min-height: 3.2em; }
-select { text-overflow: ellipsis; min-width: 0; }
-.form-proposta, .coluna-previa { min-width: 0; }
-.campos.campos-texto { grid-template-columns: 120px 1fr; }
-.campos-empilhados { display: flex; flex-direction: column; gap: 12px; font-size: .88rem; }
-.campos-empilhados label { display: flex; flex-direction: column; gap: 4px; }
-.adicionar-item { margin-top: 10px; }
-.adicionar-item select { max-width: 100%; color: var(--primaria); font-weight: 500; cursor: pointer; }
-.cartao h2 small { font-weight: 400; color: var(--suave); font-size: .8rem; }
-.uso-interno-cartao { background: #fffdf5; border-color: #ecdca8; }
+#relatorio { display: none; }
 
-.proposta-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 20px; align-items: start; }
-.coluna-previa { position: sticky; top: 60px; }
-.acoes-proposta { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
-button.principal { background: var(--primaria); color: #fff; font-weight: 600; padding: 10px 18px; font-size: .95rem; }
-.coluna-previa .nota { margin: 0 0 10px; }
-
-/* Folha A4 */
-.folha {
-  background: #fff; color: #1c2533; border: 1px solid var(--linha);
-  box-shadow: 0 4px 18px rgba(15, 30, 60, .08);
-  padding: 36px 38px; font-size: 12.5px; line-height: 1.45;
-  aspect-ratio: 210 / 297; overflow: hidden;
-}
-.folha-topo { display: flex; justify-content: space-between; gap: 16px; padding-bottom: 14px; border-bottom: 3px solid var(--primaria); }
-.folha-emissor { font-size: 19px; font-weight: 700; color: var(--primaria); }
-.folha-contato { color: #5b6676; font-size: 11px; margin-top: 3px; }
-.folha-titulo { text-align: right; white-space: nowrap; }
-.folha-titulo > div:first-child { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: #5b6676; }
-.folha-numero { font-size: 15px; font-weight: 700; }
-.folha-data { color: #5b6676; }
-.folha-cliente { margin: 18px 0 10px; }
-.folha-rotulo { font-size: 10.5px; text-transform: uppercase; letter-spacing: .08em; color: #5b6676; }
-.folha-cliente-nome { font-size: 15px; font-weight: 650; }
-.folha-cliente-dados { display: flex; flex-wrap: wrap; gap: 2px 18px; color: #3a4554; }
-.folha-cliente-dados span { color: #5b6676; margin-right: 4px; }
-.folha-apresentacao { margin: 12px 0; }
-.folha-itens { margin: 12px 0 16px; font-size: 12px; }
-.folha-itens th { background: var(--primaria); color: #fff; text-transform: none; letter-spacing: 0; font-size: 11px; border: none; }
-.folha-itens td { border-bottom: 1px solid #e3e7ee; vertical-align: top; }
-.folha-itens tfoot td { font-weight: 700; font-size: 13.5px; border-top: 2px solid #1c2533; border-bottom: none; }
-.folha-condicoes h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--primaria); margin: 0 0 6px; }
-.folha-condicoes dl { display: grid; grid-template-columns: 90px 1fr; gap: 3px 10px; margin: 0 0 8px; }
-.folha-condicoes dt { color: #5b6676; }
-.folha-condicoes dd { margin: 0; }
-.folha-condicoes ul { margin: 6px 0 0; padding-left: 18px; color: #3a4554; }
-.folha-assinatura { margin-top: 48px; width: 260px; text-align: center; }
-.linha-assinatura { border-top: 1px solid #1c2533; margin-bottom: 4px; }
-
-@media screen and (max-width: 1000px) {
-  .proposta-layout { grid-template-columns: minmax(0, 1fr); }
-  .coluna-previa { position: static; }
-}
-@media screen and (max-width: 760px) {
-  textarea, select, input[type=date], input[type=tel], input[type=email] { font-size: 16px; padding: 8px 9px; }
-  .campos.campos-texto { grid-template-columns: 1fr; gap: 4px; }
-  .campos.campos-texto label { margin-top: 6px; color: var(--suave); font-size: .8rem; }
-  .folha { padding: 20px 16px; font-size: 11px; aspect-ratio: auto; }
-  .folha-topo { flex-direction: column; }
-  .folha-titulo { text-align: left; }
-  .folha-itens { font-size: 10px; }
-  .folha-itens th, .folha-itens td { padding: 5px 3px; }
-  .folha-itens td:first-child { min-width: 100px; }
-  .folha-itens tfoot td { font-size: 11.5px; }
-  .acoes-proposta { position: sticky; top: 46px; z-index: 5; background: var(--fundo); padding: 6px 0; }
-  .acoes-proposta .principal { flex: 1; }
-}
-
-/* Impressão: só a folha da proposta */
 @media print {
-  @page { size: A4; margin: 14mm 14mm 16mm; }
+  @page { size: A4; margin: 12mm; }
   :root, html, body { background: #fff !important; }
   body { padding: 0 !important; }
-  .topo, .abas, .barra-fixa, .rodape, .nao-imprimir { display: none !important; }
-  main { padding: 0; max-width: none; }
-  .proposta-layout { display: block; }
-  .coluna-previa { position: static; }
-  .folha {
-    border: none; box-shadow: none; padding: 0; aspect-ratio: auto; overflow: visible;
-    font-size: 11pt; -webkit-print-color-adjust: exact; print-color-adjust: exact;
-  }
-  .folha-itens tr { break-inside: avoid; }
-  .folha-assinatura { break-inside: avoid; }
+  body > *:not(#relatorio) { display: none !important; }
+  #relatorio { display: block; font-size: 9pt; line-height: 1.35; color: #1c2533; }
+  #relatorio * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+  .rel-topo { display: flex; justify-content: space-between; align-items: flex-end; padding-bottom: 8px; border-bottom: 3px solid var(--primaria); }
+  .rel-empresa { font-size: 17pt; font-weight: 700; color: var(--primaria); }
+  .rel-subtitulo { color: #5b6676; }
+  .rel-data { color: #5b6676; }
+
+  .rel-destaques { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0 6px; }
+  .rel-destaques div { border: 1px solid var(--linha); border-radius: 6px; padding: 7px 9px; }
+  .rel-destaques div:nth-child(2), .rel-destaques div:nth-child(4) { background: var(--primaria); color: #fff; border-color: var(--primaria); }
+  .rel-destaques span { display: block; font-size: 7.5pt; opacity: .8; }
+  .rel-destaques strong { font-size: 12.5pt; }
+
+  .rel-colunas { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  #relatorio h2 { font-size: 8.5pt; text-transform: uppercase; letter-spacing: .05em; color: var(--primaria); margin: 12px 0 4px; }
+  #relatorio table { font-size: 8.5pt; }
+  #relatorio td { padding: 2px 4px; border-bottom: 1px solid #e6e9ef; }
+  #relatorio tr.cabecalho td { color: #5b6676; font-size: 7.5pt; text-transform: uppercase; border-bottom: 1px solid #1c2533; }
+  #relatorio tr.subtotal td { font-weight: 600; background: #f3f6fa; }
+  #relatorio tr.total td { font-weight: 700; border-top: 1.5px solid #1c2533; border-bottom: none; }
+  #relatorio table, .rel-equipe, .rel-avisos { break-inside: avoid; }
+  #relatorio h2 { break-after: avoid; }
+  .rel-avisos ul { margin: 0; padding-left: 16px; color: #5b6676; }
 }
