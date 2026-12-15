@@ -12,6 +12,7 @@ São HTML, CSS e JavaScript puros, sem dependências e sem build.
 - **Operação via terminal:** receitas (armazenagem, locação, transbordo, handling) e custos (empilhadeira, puxada, aluguel de containers, impostos).
 - **Equipe:** salários, encargos, benefícios, custo mensal e custo por hora de cada função.
 - **Encargos sociais:** grupos A, B, C e D, com o total aplicado sobre os salários.
+- **Proposta:** monta a proposta comercial para o cliente (dados do cliente, itens puxados das outras abas, condições) e baixa em PDF. Custos e margem aparecem só na tela, no quadro "Só para você", e não vão para o PDF.
 
 ## Onde ficam os dados
 
