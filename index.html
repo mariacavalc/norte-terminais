@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f4c75">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Norte Terminais">
+  <title>Norte Terminais · Custos de Transporte de Containers</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topo">
+    <div class="marca">
+      <h1>Norte Terminais</h1>
+      <p>Formação de preço · transporte de containers</p>
+    </div>
+    <div class="acoes">
+      <button type="button" id="btn-exportar" title="Baixa um arquivo .json com todos os valores atuais">Exportar valores</button>
+      <label class="botao" title="Carrega um arquivo .json exportado antes">
+        Importar valores
+        <input type="file" id="arquivo-importar" accept="application/json,.json" hidden>
+      </label>
+      <button type="button" id="btn-restaurar" class="secundario" title="Volta para os valores originais da planilha">Restaurar padrão</button>
+    </div>
+  </header>
+
+  <nav class="abas" role="tablist">
+    <button role="tab" data-aba="resumo" class="ativa">Resumo</button>
+    <button role="tab" data-aba="viagem">Custo por viagem</button>
+    <button role="tab" data-aba="terminal">Operação via terminal</button>
+    <button role="tab" data-aba="equipe">Equipe</button>
+    <button role="tab" data-aba="encargos">Encargos sociais</button>
+  </nav>
+
+  <main id="conteudo"></main>
+
+  <!-- Resultados principais sempre à vista no celular -->
+  <div class="barra-fixa" aria-live="polite">
+    <div><span>Custo/viagem</span><strong><span data-saida="custoViagem" data-fmt="brl"></span></strong></div>
+    <div><span>Frete recomendado</span><strong><span data-saida="freteRecomendado" data-fmt="brl"></span></strong></div>
+    <div><span>Lucro previsto/mês</span><strong><span data-saida="lucroPrevisto" data-fmt="brl"></span></strong></div>
+  </div>
+
+  <footer class="rodape">
+    <span id="status-salvo">Os valores ficam salvos neste navegador.</span>
+  </footer>
+
+  <!-- Valores iniciais (da planilha). Edite este arquivo para mudar o que o app mostra ao abrir. -->
+  <script src="valores-padrao.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
