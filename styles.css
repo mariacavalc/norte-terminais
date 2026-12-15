@@ -234,14 +234,15 @@ button.principal { background: #fff; color: var(--primaria); font-weight: 700; b
   .rel-destaques span { display: block; font-size: 7.5pt; opacity: .8; }
   .rel-destaques strong { font-size: 12.5pt; }
 
-  .rel-colunas { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
-  #relatorio h2 { font-size: 8.5pt; text-transform: uppercase; letter-spacing: .05em; color: var(--primaria); margin: 12px 0 4px; }
-  #relatorio table { font-size: 8.5pt; }
-  #relatorio td { padding: 2px 4px; border-bottom: 1px solid #e6e9ef; }
+  #relatorio h2 { font-size: 9pt; text-transform: uppercase; letter-spacing: .05em; color: var(--primaria); margin: 13px 0 4px; }
+  #relatorio table { font-size: 9pt; }
+  #relatorio td { padding: 2px 6px; border-bottom: 1px solid #e6e9ef; }
   #relatorio tr.cabecalho td { color: #5b6676; font-size: 7.5pt; text-transform: uppercase; border-bottom: 1px solid #1c2533; }
   #relatorio tr.subtotal td { font-weight: 600; background: #f3f6fa; }
   #relatorio tr.total td { font-weight: 700; border-top: 1.5px solid #1c2533; border-bottom: none; }
-  #relatorio table { break-inside: avoid; }
-  #relatorio h2 { break-after: avoid; }
+  /* título e dados sempre juntos: o bloco inteiro passa para a próxima página se não couber */
+  .rel-bloco { break-inside: avoid; page-break-inside: avoid; padding-top: 2px; }
+  #relatorio h2 { break-after: avoid; page-break-after: avoid; }
+  #relatorio tr { break-inside: avoid; }
   .rel-nota { margin: 3px 0 0; font-size: 7.5pt; color: #5b6676; }
 }

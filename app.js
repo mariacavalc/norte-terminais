@@ -653,6 +653,8 @@ function htmlRelatorio() {
   const e = estado, r = calcular(estado), op = e.operacao, t = e.terminal;
   const hoje = new Date().toLocaleDateString("pt-BR");
   const linha = (rotulo, valor, cls = "") => `<tr class="${cls}"><td>${esc(rotulo)}</td><td class="num">${valor}</td></tr>`;
+  // Cada bloco (título + tabela) fica inteiro na mesma página
+  const bloco = (titulo, conteudo) => `<section class="rel-bloco"><h2>${titulo}</h2>${conteudo}</section>`;
   const tabela = (linhas) => `<table>${linhas.join("")}</table>`;
 
   return `
@@ -671,98 +673,90 @@ function htmlRelatorio() {
       <div><span>Lucro previsto / mês</span><strong>${brl(r.lucroPrevisto)}</strong></div>
     </div>
 
-    <div class="rel-colunas">
-      <section>
-        <h2>Operação</h2>
-        ${tabela([
-          linha("Cavalos mecânicos", num(op.cavalos)),
-          linha("Carretas", `${num(r.carretas)} (${num(op.carretasPorCavalo)} por cavalo)`),
-          linha("Entregas por dia", `${num(r.entregasDia)} (${num(op.entregasPorCavaloDia)} por cavalo)`),
-          linha("Dias trabalhados no mês", num(op.diasMes)),
-          linha("Km por viagem (ida e volta)", num(op.kmViagem) + " km"),
-          linha("Viagens no mês", num(r.viagensMes), "total")
-        ])}
+    ${bloco("Operação", tabela([
+      linha("Cavalos mecânicos", num(op.cavalos)),
+      linha("Carretas", `${num(r.carretas)} (${num(op.carretasPorCavalo)} por cavalo)`),
+      linha("Entregas por dia", `${num(r.entregasDia)} (${num(op.entregasPorCavaloDia)} por cavalo)`),
+      linha("Dias trabalhados no mês", num(op.diasMes)),
+      linha("Km por viagem (ida e volta)", num(op.kmViagem) + " km"),
+      linha("Viagens no mês", num(r.viagensMes), "total")
+    ]))}
 
-        <h2>Custo variável por viagem</h2>
-        ${tabela([
-          linha(`Combustível (${num(e.variavel.consumoKmL)} km/l a ${brl(e.variavel.precoDiesel)}/l)`, brl(r.combustivelViagem)),
-          linha(`Manutenção / pneus (${brl(e.variavel.manutencaoPorKm)}/km)`, brl(r.manutencaoViagem)),
-          linha("Total variável", brl(r.variavelViagem), "total")
-        ])}
+    ${bloco("Custo fixo por viagem", tabela([
+      ...e.equipe.map((f, i) => r.equipe[i].qtd ? linha(`${f.nome} (${num(r.equipe[i].qtd)})`, brl(r.equipe[i].porViagem)) : ""),
+      linha("Pessoal", brl(r.pessoalViagem), "subtotal"),
+      ...e.custosMensais.map((c, i) => linha(c.rateio < 1 ? `${c.nome} (${pct(c.rateio)} de ${brl(c.valor)}/mês)` : `${c.nome} (${brl(c.valor)}/mês)`, brl(r.mensais[i]))),
+      ...e.custosPorViagem.map((c) => linha(c.nome, brl(c.valor))),
+      linha("Total fixo por viagem", brl(r.fixoViagem), "total"),
+      linha("Custo fixo por km", brl(r.cpkFixo))
+    ]))}
 
-        <h2>Formação do preço</h2>
-        ${tabela([
-          linha("Custo fixo", brl(r.fixoViagem)),
-          linha("Custo variável", brl(r.variavelViagem)),
-          linha("Custo total por viagem", brl(r.custoViagem), "subtotal"),
-          linha("Lucro desejado", pct(e.preco.lucro)),
-          linha("Impostos sobre o frete (ISS, PIS, COFINS)", pct(e.preco.impostos)),
-          linha("Frete recomendado", brl(r.freteRecomendado), "total"),
-          linha("Lucro líquido por viagem", brl(r.lucroViagem)),
-          linha("Custo por km", brl(r.custoKm))
-        ])}
+    ${bloco("Custo variável por viagem", tabela([
+      linha(`Combustível (${num(e.variavel.consumoKmL)} km/l a ${brl(e.variavel.precoDiesel)}/l)`, brl(r.combustivelViagem)),
+      linha(`Manutenção / pneus (${brl(e.variavel.manutencaoPorKm)}/km)`, brl(r.manutencaoViagem)),
+      linha("Total variável por viagem", brl(r.variavelViagem), "total")
+    ]))}
 
-        <h2>Frete praticado</h2>
-        ${tabela([
-          linha("Frete cobrado", brl(e.preco.fretePraticado)),
-          linha("Impostos", brl(r.impostosPraticado)),
-          linha("Lucro por viagem", brl(r.lucroPraticado), "subtotal"),
-          linha("Margem real", pct(r.margemPraticado))
-        ])}
+    ${bloco("Formação do preço", tabela([
+      linha("Custo fixo", brl(r.fixoViagem)),
+      linha("Custo variável", brl(r.variavelViagem)),
+      linha("Custo total por viagem", brl(r.custoViagem), "subtotal"),
+      linha("Lucro desejado", pct(e.preco.lucro)),
+      linha("Impostos sobre o frete (ISS, PIS, COFINS)", pct(e.preco.impostos)),
+      linha("Divisor (percentuais por dentro)", pct(r.divisor)),
+      linha("Frete recomendado", brl(r.freteRecomendado), "total"),
+      linha("Lucro líquido por viagem", brl(r.lucroViagem)),
+      linha("Custo por km", brl(r.custoKm))
+    ]))}
 
-        <h2>Equipe (encargos de ${pct(r.encAplicado)})</h2>
-        <table>
-          <tr class="cabecalho"><td>Função</td><td class="num">Salário</td><td class="num">Custo/mês</td></tr>
-          ${e.equipe.map((f, i) => {
-            const q = r.equipe[i];
-            if (!q.qtd) return "";
-            const nome = q.qtd > 1 ? `${f.nome} (${num(q.qtd)})` : f.nome;
-            return `<tr><td>${esc(nome)}${f.aplicaEncargos ? "" : " *"}</td><td class="num">${brl(f.salario)}</td><td class="num">${brl(q.totalMes)}</td></tr>`;
-          }).join("")}
-          <tr class="total"><td colspan="2">Custo mensal da equipe</td><td class="num">${brl(r.pessoalMes)}</td></tr>
-        </table>
-        <p class="rel-nota">Custo/mês = salário + encargos + alimentação e transporte${e.equipe.some((f, i) => !f.aplicaEncargos && r.equipe[i].qtd) ? ". * sem encargos sociais, como na planilha" : ""}.</p>
-      </section>
+    ${bloco("Frete praticado", tabela([
+      linha("Frete cobrado", brl(e.preco.fretePraticado)),
+      linha("Impostos", brl(r.impostosPraticado)),
+      linha("Lucro por viagem", brl(r.lucroPraticado), "subtotal"),
+      linha("Margem real", pct(r.margemPraticado))
+    ]))}
 
-      <section>
-        <h2>Custo fixo por viagem</h2>
-        ${tabela([
-          ...e.equipe.map((f, i) => r.equipe[i].qtd ? linha(`${f.nome} (${num(r.equipe[i].qtd)})`, brl(r.equipe[i].porViagem)) : ""),
-          linha("Pessoal", brl(r.pessoalViagem), "subtotal"),
-          ...e.custosMensais.map((c, i) => linha(c.rateio < 1 ? `${c.nome} (${pct(c.rateio)} de ${brl(c.valor)}/mês)` : `${c.nome} (${brl(c.valor)}/mês)`, brl(r.mensais[i]))),
-          ...e.custosPorViagem.map((c) => linha(c.nome, brl(c.valor))),
-          linha("Total fixo por viagem", brl(r.fixoViagem), "total")
-        ])}
+    ${bloco("Projeção mensal · entrega direta", `
+      <table>
+        <tr class="cabecalho"><td>Indicador</td><td class="num">Por viagem</td><td class="num">Mensal (${num(r.viagensMes)} viagens)</td></tr>
+        <tr><td>Faturamento bruto do frete</td><td class="num">${brl(r.freteRecomendado)}</td><td class="num">${brl(r.faturamentoMes)}</td></tr>
+        <tr><td>Custo operacional</td><td class="num">${brl(r.custoViagem)}</td><td class="num">${brl(r.custoMes)}</td></tr>
+        <tr><td>Impostos</td><td class="num">${brl(r.impostosViagem)}</td><td class="num">${brl(r.impostosMes)}</td></tr>
+        <tr class="total"><td>Lucro líquido</td><td class="num">${brl(r.lucroViagem)}</td><td class="num">${brl(r.lucroMes)}</td></tr>
+      </table>`)}
 
-        <h2>Projeção mensal · entrega direta</h2>
-        <table>
-          <tr class="cabecalho"><td></td><td class="num">Por viagem</td><td class="num">Mensal</td></tr>
-          <tr><td>Faturamento</td><td class="num">${brl(r.freteRecomendado)}</td><td class="num">${brl(r.faturamentoMes)}</td></tr>
-          <tr><td>Custo operacional</td><td class="num">${brl(r.custoViagem)}</td><td class="num">${brl(r.custoMes)}</td></tr>
-          <tr><td>Impostos</td><td class="num">${brl(r.impostosViagem)}</td><td class="num">${brl(r.impostosMes)}</td></tr>
-          <tr class="total"><td>Lucro líquido</td><td class="num">${brl(r.lucroViagem)}</td><td class="num">${brl(r.lucroMes)}</td></tr>
-        </table>
+    ${bloco("Operação via terminal (mensal)", `
+      <table>
+        <tr class="cabecalho"><td>Receitas</td><td class="num"></td></tr>
+        ${linha(`Transporte (${num(t.qtdTransporte)} × ${brl(r.precoTransporteTerminal)})`, brl(r.receitaTransporte))}
+        ${t.receitas.map((x, i) => r.receitas[i] ? linha(x.nome, brl(r.receitas[i])) : "").join("")}
+        ${linha("Receita prevista", brl(r.receitaTerminal), "subtotal")}
+        <tr class="cabecalho"><td>Custos</td><td class="num"></td></tr>
+        ${linha("Locação de empilhadeira", brl(t.empilhadeira))}
+        ${linha(`Combustível da empilhadeira (${num(t.horasEmpilhadeira)} h × ${num(t.consumoEmpilhadeiraLh)} l/h)`, brl(r.combustivelEmpilhadeira))}
+        ${linha(`Puxada (${num(t.qtdTransporte)} × ${brl(r.custoViagem)})`, brl(r.puxada))}
+        ${linha(`Aluguel de containers (${num(t.qtdTransporte)} × ${brl(t.aluguelContainerUnit)})`, brl(r.aluguelContainers))}
+        ${t.outrosCustos.map((c) => linha(c.nome, brl(c.valor))).join("")}
+        ${linha(`Impostos (${pct(t.impostos)} da receita)`, brl(r.impostosTerminal))}
+        ${linha("Custo total", brl(r.custoTerminal), "subtotal")}
+        ${linha("Saldo via terminal", brl(r.saldoTerminal), "total")}
+        ${linha("+ lucro da entrega direta", brl(r.lucroMes))}
+        ${linha("Lucro previsto", brl(r.lucroPrevisto), "total")}
+      </table>`)}
 
-        <h2>Operação via terminal (mensal)</h2>
-        ${tabela([
-          linha(`Transporte (${num(t.qtdTransporte)} × ${brl(r.precoTransporteTerminal)})`, brl(r.receitaTransporte)),
-          ...t.receitas.map((x, i) => r.receitas[i] ? linha(x.nome, brl(r.receitas[i])) : ""),
-          linha("Receita prevista", brl(r.receitaTerminal), "subtotal"),
-          linha("Locação de empilhadeira", brl(t.empilhadeira)),
-          linha("Combustível da empilhadeira", brl(r.combustivelEmpilhadeira)),
-          linha("Puxada", brl(r.puxada)),
-          linha("Aluguel de containers", brl(r.aluguelContainers)),
-          ...t.outrosCustos.map((c) => linha(c.nome, brl(c.valor))),
-          linha(`Impostos (${pct(t.impostos)})`, brl(r.impostosTerminal)),
-          linha("Custo total", brl(r.custoTerminal), "subtotal"),
-          linha("Saldo via terminal", brl(r.saldoTerminal), "total"),
-          linha("+ lucro da entrega direta", brl(r.lucroMes)),
-          linha("Lucro previsto", brl(r.lucroPrevisto), "total")
-        ])}
-      </section>
-    </div>
-
-`;
+    ${bloco(`Equipe (encargos sociais de ${pct(r.encAplicado)})`, `
+      <table>
+        <tr class="cabecalho"><td>Função</td><td class="num">Qtd.</td><td class="num">Salário</td><td class="num">Encargos</td><td class="num">Benefícios</td><td class="num">Custo/mês (cada)</td><td class="num">Hora</td></tr>
+        ${e.equipe.map((f, i) => {
+          const q = r.equipe[i];
+          if (!q.qtd) return "";
+          return `<tr><td>${esc(f.nome)}</td><td class="num">${num(q.qtd)}</td><td class="num">${brl(f.salario)}</td>
+            <td class="num">${f.aplicaEncargos ? brl(q.encargos) : "não aplicado"}</td><td class="num">${brl(q.diversos)}</td>
+            <td class="num">${brl(q.total)}</td><td class="num">${brl(q.hora)}</td></tr>`;
+        }).join("")}
+        <tr class="total"><td colspan="5">Custo mensal da equipe (× quantidade)</td><td class="num">${brl(r.pessoalMes)}</td><td></td></tr>
+      </table>
+      <p class="rel-nota">Benefícios = alimentação + transporte + outros. ${e.equipe.some((f, i) => !f.aplicaEncargos && r.equipe[i].qtd) ? "Gestor sem encargos sociais, como na planilha." : ""}</p>`)}`;
 }
 
 function prepararRelatorio() {
