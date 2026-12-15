@@ -241,7 +241,7 @@ button.principal { background: #fff; color: var(--primaria); font-weight: 700; b
   #relatorio tr.cabecalho td { color: #5b6676; font-size: 7.5pt; text-transform: uppercase; border-bottom: 1px solid #1c2533; }
   #relatorio tr.subtotal td { font-weight: 600; background: #f3f6fa; }
   #relatorio tr.total td { font-weight: 700; border-top: 1.5px solid #1c2533; border-bottom: none; }
-  #relatorio table, .rel-equipe, .rel-avisos { break-inside: avoid; }
+  #relatorio table { break-inside: avoid; }
   #relatorio h2 { break-after: avoid; }
-  .rel-avisos ul { margin: 0; padding-left: 16px; color: #5b6676; }
+  .rel-nota { margin: 3px 0 0; font-size: 7.5pt; color: #5b6676; }
 }

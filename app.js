@@ -709,6 +709,19 @@ function htmlRelatorio() {
           linha("Lucro por viagem", brl(r.lucroPraticado), "subtotal"),
           linha("Margem real", pct(r.margemPraticado))
         ])}
+
+        <h2>Equipe (encargos de ${pct(r.encAplicado)})</h2>
+        <table>
+          <tr class="cabecalho"><td>Função</td><td class="num">Salário</td><td class="num">Custo/mês</td></tr>
+          ${e.equipe.map((f, i) => {
+            const q = r.equipe[i];
+            if (!q.qtd) return "";
+            const nome = q.qtd > 1 ? `${f.nome} (${num(q.qtd)})` : f.nome;
+            return `<tr><td>${esc(nome)}${f.aplicaEncargos ? "" : " *"}</td><td class="num">${brl(f.salario)}</td><td class="num">${brl(q.totalMes)}</td></tr>`;
+          }).join("")}
+          <tr class="total"><td colspan="2">Custo mensal da equipe</td><td class="num">${brl(r.pessoalMes)}</td></tr>
+        </table>
+        <p class="rel-nota">Custo/mês = salário + encargos + alimentação e transporte${e.equipe.some((f, i) => !f.aplicaEncargos && r.equipe[i].qtd) ? ". * sem encargos sociais, como na planilha" : ""}.</p>
       </section>
 
       <section>
@@ -749,21 +762,7 @@ function htmlRelatorio() {
       </section>
     </div>
 
-    <section class="rel-equipe">
-      <h2>Equipe (encargos sociais de ${pct(r.encAplicado)})</h2>
-      <table>
-        <tr class="cabecalho"><td>Função</td><td class="num">Qtd.</td><td class="num">Salário</td><td class="num">Encargos</td><td class="num">Benefícios</td><td class="num">Custo/mês</td><td class="num">Hora</td></tr>
-        ${e.equipe.map((f, i) => {
-          const q = r.equipe[i];
-          return `<tr><td>${esc(f.nome)}</td><td class="num">${num(q.qtd)}</td><td class="num">${brl(f.salario)}</td>
-            <td class="num">${f.aplicaEncargos ? brl(q.encargos) : "não aplicado"}</td><td class="num">${brl(q.diversos)}</td>
-            <td class="num">${brl(q.total)}</td><td class="num">${brl(q.hora)}</td></tr>`;
-        }).join("")}
-        <tr class="total"><td colspan="5">Custo mensal da equipe</td><td class="num">${brl(r.pessoalMes)}</td><td></td></tr>
-      </table>
-    </section>
-
-    ${r.avisos.length ? `<section class="rel-avisos"><h2>Observações</h2><ul>${r.avisos.map((a) => `<li>${esc(a)}</li>`).join("")}</ul></section>` : ""}`;
+`;
 }
 
 function prepararRelatorio() {
