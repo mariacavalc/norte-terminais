@@ -18,7 +18,6 @@ São HTML, CSS e JavaScript puros, sem dependências e sem build.
 
 - **`valores-padrao.js`** tem os valores iniciais, tirados da planilha. O app sempre abre com eles. Para mudar o ponto de partida de todo mundo, edite esse arquivo e publique de novo.
 - O que cada pessoa altera fica salvo no navegador dela (localStorage) e tem prioridade sobre os valores iniciais. **Restaurar padrão** volta aos valores do `valores-padrao.js`.
-- **Exportar valores** baixa um `.json` com o cenário atual. **Importar valores** carrega esse arquivo de volta.
 
 ## Celular
 

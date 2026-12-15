@@ -783,30 +783,6 @@ document.getElementById("btn-pdf").addEventListener("click", () => {
   setTimeout(restaurar, 1500);
 });
 
-document.getElementById("btn-exportar").addEventListener("click", () => {
-  const blob = new Blob([JSON.stringify(estado, null, 2)], { type: "application/json" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = `norte-terminais-valores-${new Date().toISOString().slice(0, 10)}.json`;
-  a.click();
-  URL.revokeObjectURL(a.href);
-});
-
-document.getElementById("arquivo-importar").addEventListener("change", async (ev) => {
-  const arq = ev.target.files[0];
-  if (!arq) return;
-  try {
-    const dados = JSON.parse(await arq.text());
-    if (!dados.operacao || !dados.equipe || !dados.terminal) throw new Error("formato");
-    estado = dados;
-    salvar(); desenhar();
-    document.getElementById("status-salvo").textContent = `Valores importados de "${arq.name}".`;
-  } catch (e) {
-    document.getElementById("status-salvo").textContent = "Não foi possível ler esse arquivo. Use um .json exportado por este app.";
-  }
-  ev.target.value = "";
-});
-
 document.getElementById("btn-restaurar").addEventListener("click", () => {
   const botao = document.getElementById("btn-restaurar");
   // confirmação em dois cliques, sem caixa de diálogo do navegador
@@ -821,9 +797,7 @@ document.getElementById("btn-restaurar").addEventListener("click", () => {
   estado = padrao();
   localStorage.removeItem(CHAVE_STORAGE);
   desenhar();
-  document.getElementById("status-salvo").textContent = window.VALORES_PADRAO
-    ? "Valores originais da planilha restaurados."
-    : "Modelo em branco restaurado. Use \"Importar valores\" para carregar seus números.";
+  document.getElementById("status-salvo").textContent = "Valores originais da planilha restaurados.";
 });
 
 document.querySelectorAll(".abas button").forEach((b) => b.classList.toggle("ativa", b.dataset.aba === abaAtual));
